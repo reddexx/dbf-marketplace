@@ -1,54 +1,63 @@
 # DBF Marketplace
 
-Freigegebene **Blöcke** und **Workflow-Vorlagen** für **DBF**. Jede DBF-Installation lädt den Katalog von
-**https://reddexx.github.io/dbf-marketplace/**:
+Blocks and workflow templates for DBF, shared by the community.
 
-- Blöcke: *Bot-Einstellungen → Marketplace* (Installation pro Bot)
-- Workflows: *Neuer Workflow → Aus dem Marketplace* (benötigte Marketplace-Blöcke werden mit installiert)
+Browse the catalog: https://reddexx.github.io/dbf-marketplace/
 
-## Einreichen
+In DBF you'll find them here:
 
-**Block – Formular (ohne Git):** [Block einreichen](../../issues/new?template=block.yml) → Dateiname, Art (neu/Update) und Code.
+- **Blocks:** bot settings → Marketplace. Install them per bot.
+- **Workflows:** New workflow → "From the marketplace". Any blocks a template needs get installed along with it.
 
-**Workflow – Formular:** in DBF beim Workflow *Im Marketplace einreichen* wählen (kopiert das JSON und öffnet das Formular)
-oder [Workflow einreichen](../../issues/new?template=workflow.yml) → Name, Kategorie, Beschreibung und den Export einfügen.
-Zugangsdaten (Tokens, Webhook-URLs, Passwörter) vorher entfernen – Vorlagen mit Geheimnissen werden abgelehnt.
+## Submit a block or workflow
 
-Eine Action prüft die Einreichung und legt daraus einen Pull Request an. Das Ergebnis steht als Kommentar im Issue;
-Korrekturen einfach durch Bearbeiten des Issues.
+No Git needed. Just fill out one of the issue forms:
 
-**Pull Request:** Datei nach `blocks/` (eine `.js` pro Block) bzw. `workflows/` (Vorlage, Format siehe unten) legen.
-Die Prüfung läuft automatisch, das Ergebnis steht in der Zusammenfassung des Checks.
+- [Submit a block](../../issues/new?template=block.yml)
+- [Submit a workflow](../../issues/new?template=workflow.yml)
 
-Formate und Regeln: [docs/block-format.md](docs/block-format.md), [docs/workflow-format.md](docs/workflow-format.md).
+In DBF you can also right-click a workflow and choose "Submit to marketplace". It copies the workflow and opens the form for you.
 
-## Freigabe
+Before submitting a workflow, take out tokens, webhook URLs and passwords. Submissions that contain secrets are rejected.
 
-Etwas ist erst im Marketplace, wenn sein Pull Request in `main` gemergt ist (`main` ist geschützt: nur per Pull Request).
+After you submit, a check runs automatically and posts the result on your issue. If something's wrong, edit the issue and it runs again.
 
-1. Prüfbericht lesen: ✅ ok · 🔍 vor der Freigabe ansehen · ⚠️ sollte behoben werden · ❌ wird nicht angenommen.
-2. Inhalt lesen – Blöcke laufen mit allen Rechten im Bot-Prozess, Workflows können Code-Optionen enthalten.
-   Die automatische Prüfung ersetzt das Review nicht.
-3. *Squash and merge*. Die Action *Marketplace veröffentlichen* baut `index.json` und die Katalogseite neu (ca. 1 Minute).
-4. DBF-Installationen holen den neuen Stand automatisch (alle 6 Stunden oder über *Aktualisieren*).
+Prefer Git? Open a pull request with your file in `blocks/` or `workflows/`. The same check runs there.
 
-Ablehnen: Pull Request mit Begründung schließen.
+Formats: [blocks](docs/block-format.md), [workflows](docs/workflow-format.md).
 
-## Aufbau
+## Approval
 
-| Pfad | Inhalt |
+Nothing goes live until it's merged into `main`. Every submission gets read by a person before that, because blocks run with full access inside the bot. The automatic check only helps with that.
+
+Once merged, the catalog updates within a minute or two. DBF picks up changes every 6 hours, or right away when you hit "Update" in the marketplace.
+
+If a submission isn't accepted, the pull request is closed with a short reason.
+
+## Your own fork
+
+Fork the repo, turn on GitHub Pages (source: GitHub Actions) and you have your own marketplace.
+In DBF, add it under bot settings → Marketplace → Repositories. A bot can use several repositories, and the default one can be turned off.
+
+## Repo layout
+
+| Path | Contents |
 |---|---|
-| `blocks/` | freigegebene Blöcke (`dbb__*.js`: exakte DBB-Versionen für importierte Bots, nicht im Katalog sichtbar) |
-| `workflows/` | freigegebene Workflow-Vorlagen (`.json`) |
-| `data/standard-blocks.json` | Standard-Blöcke von DBF – diese Namen sind reserviert |
-| `data/dbf-modules.json` | Module, die DBF mitbringt (andere ergeben eine Warnung) |
-| `scripts/check-blocks.mjs` | Prüfung: `node scripts/check-blocks.mjs [blocks/x.js workflows/y.json …]` |
-| `scripts/build-index.mjs` | baut `dist/` (index.json, blocks/, workflows/, Katalogseite) |
-| `site/` | Katalogseite |
+| `blocks/` | Approved blocks, one `.js` file each. `dbb__*` files are hidden copies for imported DBB bots. |
+| `workflows/` | Approved workflow templates (`.json`). |
+| `data/` | DBF's built-in block names and bundled modules. |
+| `scripts/` | The check (`check-blocks.mjs`) and the catalog build (`build-index.mjs`). |
+| `site/` | The catalog page. |
 
-`index.json` enthält zu jeder Datei Name, Kategorie, Beschreibung, Stand und SHA-256. DBF übernimmt nur Dateien,
-deren Hash zum Index passt. Eine Workflow-Vorlage wird nur veröffentlicht, wenn alle ihre Blöcke Standard-Blöcke
-oder veröffentlichte Marketplace-Blöcke sind.
+The published `index.json` lists every file with a SHA-256 hash. DBF only uses a file if the hash matches.
 
-Lokal testen (Node.js 24): `node scripts/check-blocks.mjs` und `node scripts/build-index.mjs`, danach `dist/` mit einem
-beliebigen statischen Server öffnen.
+## Run it locally
+
+Needs Node.js 24.
+
+```
+node scripts/check-blocks.mjs
+node scripts/build-index.mjs
+```
+
+The result ends up in `dist/`.
