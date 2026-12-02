@@ -23,7 +23,7 @@ const results = (await mapLimit(targets, Math.max(2, os.availableParallelism?.()
   if (dir !== BLOCKS_DIR && dir !== WORKFLOWS_DIR) {
     return { file: path.relative(ROOT, full), status: 'error', issues: [{ level: 'error', message: 'Blöcke gehören direkt nach blocks/, Workflow-Vorlagen nach workflows/.' }], meta: {} }
   }
-  if (!fs.existsSync(full)) return null // deleted in this change
+  if (!fs.existsSync(full) || file === '.gitkeep') return null // deleted in this change / placeholder of an empty folder
   return dir === BLOCKS_DIR ? checkBlock(file, fs.readFileSync(full)) : checkWorkflow(file, fs.readFileSync(full), blockFiles)
 })).filter(Boolean)
 
