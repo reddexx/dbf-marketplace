@@ -140,6 +140,122 @@ export async function checkBlock(file, buffer) {
   }
 }
 
+export const WORKFLOWS_DIR = path.join(ROOT, 'workflows')
+const MAX_WORKFLOW_BYTES = 5 * 1024 * 1024
+
+export const listWorkflowFiles = () => (fs.existsSync(WORKFLOWS_DIR) ? fs.readdirSync(WORKFLOWS_DIR, { withFileTypes: true }) : [])
+  .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+  .map((entry) => entry.name)
+  .sort((a, b) => a.localeCompare(b))
+
+/** Allowed workflow file names: one .json file, no folders, not hidden. */
+export function workflowFileProblem(file) {
+  const name = String(file ?? '')
+  if (!/\.json$/.test(name)) return 'Dateiname muss auf „.json“ enden.'
+  if (name.length > 120) return 'Dateiname ist zu lang (max. 120 Zeichen).'
+  // eslint-disable-next-line no-control-regex
+  if (/[\\/:*?"<>|\u0000-\u001f]/.test(name) || name.startsWith('.') || name.trim() !== name) return 'Dateiname enthält ungültige Zeichen.'
+  return ''
+}
+
+/** File name for a workflow template: lower-case slug of its name. */
+export const workflowSlug = (name) => `${String(name ?? '').toLowerCase()
+  .replace(/[äöüß]/g, (char) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[char])
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'workflow'}.json`
+
+const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+const isDbfWorkflow = (value) => isObject(value) && Array.isArray(value.nodes) && value.nodes.every((node) => isObject(node) && node.id != null)
+  && (value.edges === undefined || (Array.isArray(value.edges) && value.edges.every(isObject)))
+const isDbbWorkspace = (value) => isObject(value) && Array.isArray(value.blocks)
+
+/** Workflows of a pasted export: one workflow, a list, { workflows: [...] } or DBB workspaces. */
+export function workflowEntries(data) {
+  return Array.isArray(data) ? data : Array.isArray(data?.workflows) ? data.workflows : [data]
+}
+
+// secrets that must never be published with a workflow
+const SECRET_RULES = [
+  [/[MN][A-Za-z\d_-]{23,27}\.[A-Za-z\d_-]{6}\.[A-Za-z\d_-]{27,40}/, 'Discord-Bot-Token'],
+  [/discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]{20,}/i, 'Discord-Webhook-URL'],
+  [/\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}/, 'API-Schlüssel (sk-…)'],
+  [/\bgh[pousr]_[A-Za-z0-9]{30,}/, 'GitHub-Token'],
+  [/\bAIza[0-9A-Za-z_-]{30,}/, 'Google-API-Schlüssel'],
+  [/\bxox[abposr]-[A-Za-z0-9-]{10,}/, 'Slack-Token'],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'privater Schlüssel'],
+  [/\b(?:mongodb(?:\+srv)?|mysql|postgres(?:ql)?):\/\/[^\s:"]+:[^\s@"]+@/i, 'Datenbank-Zugang mit Passwort'],
+]
+
+/**
+ * Checks one workflow template (package: { schema, name, description, category, author, workflows }).
+ * blockFiles: lower-case file names of the marketplace blocks. Returns { file, status, issues, meta, sha256, size }.
+ */
+export function checkWorkflow(file, buffer, blockFiles) {
+  const issues = []
+  const add = (level, message) => issues.push({ level, message })
+  const nameProblem = workflowFileProblem(file)
+  if (nameProblem) add('error', nameProblem)
+  let meta = {}
+  const text = buffer.toString('utf8').replace(/^﻿/, '')
+  let data = null
+  if (buffer.length > MAX_WORKFLOW_BYTES) add('error', 'Datei ist zu groß (max. 5 MB).')
+  else {
+    try {
+      data = JSON.parse(text)
+    } catch (error) {
+      add('error', `Kein gültiges JSON: ${error.message}`)
+    }
+  }
+  if (data !== null) {
+    if (!isObject(data) || data.schema !== 1) add('error', 'Unbekanntes Format: erwartet { "schema": 1, "name", "workflows": [...] }.')
+    const entries = isObject(data) && Array.isArray(data.workflows) ? data.workflows : []
+    if (entries.length === 0) add('error', 'Die Vorlage enthält keine Workflows.')
+    const dbf = entries.every(isDbfWorkflow)
+    const dbb = !dbf && entries.every(isDbbWorkspace)
+    if (entries.length > 0 && !dbf && !dbb) add('error', 'Unbekanntes Workflow-Format (DBF-Export oder DBB-Workspace erwartet).')
+    if (typeof data?.name !== 'string' || !data.name.trim()) add('error', '„name“ fehlt.')
+    if (typeof data?.description !== 'string' || !data.description.trim()) add('warning', '„description“ fehlt.')
+
+    const nodes = dbf ? entries.flatMap((workflow) => workflow.nodes) : []
+    const needed = new Map()
+    nodes.forEach((node) => {
+      const id = String(node.templateId ?? '')
+      if (!id.startsWith('blk-')) return
+      const blockFile = `${id.slice(4)}.js`
+      if (STANDARD.has(blockFile.toLowerCase())) return
+      needed.set(blockFile.toLowerCase(), blockFile)
+    })
+    const missing = [...needed.values()].filter((blockFile) => !blockFiles.has(blockFile.toLowerCase()))
+    if (missing.length > 0) add('error', `Benötigte Blöcke fehlen im Marketplace: ${missing.map((name) => `„${name}“`).join(', ')} – zuerst die Blöcke einreichen.`)
+
+    SECRET_RULES.forEach(([pattern, label]) => { if (pattern.test(text)) add('error', `Enthält vermutlich ein Geheimnis (${label}) – bitte entfernen.`) })
+    const ids = new Set(text.match(/(?<![\d.])\d{17,20}(?![\d.])/g) ?? [])
+    if (ids.size > 0) add('review', `Enthält ${ids.size} Discord-ID(s) (Server, Kanäle, Rollen) – bei anderen Bots meist anzupassen.`)
+    const clean = stripComments(text.replace(/\\n/g, '\n').replace(/\\"/g, '"'))
+    REVIEW_RULES.forEach(([pattern, message]) => { if (pattern.test(clean)) add('review', `Im Workflow-Code: ${message}`) })
+
+    meta = {
+      name: typeof data?.name === 'string' ? data.name.trim().slice(0, 120) : '',
+      category: typeof data?.category === 'string' ? data.category.trim().slice(0, 60) : '',
+      description: typeof data?.description === 'string' ? data.description.trim().slice(0, 1000) : '',
+      author: typeof data?.author === 'string' ? data.author.trim().slice(0, 80) : '',
+      version: typeof data?.version === 'string' ? data.version.trim().slice(0, 30) : '',
+      workflowCount: entries.length,
+      nodeCount: dbf ? nodes.length : entries.reduce((sum, workspace) => sum + (workspace.blocks?.length ?? 0), 0),
+      trigger: dbf && typeof entries[0]?.trigger === 'string' ? entries[0].trigger.slice(0, 60) : '',
+      blocks: [...needed.values()].sort(),
+    }
+  }
+  const has = (level) => issues.some((issue) => issue.level === level)
+  return {
+    file,
+    status: has('error') ? 'error' : has('warning') ? 'warning' : has('review') ? 'review' : 'ok',
+    issues,
+    meta,
+    sha256: sha256(buffer),
+    size: buffer.length,
+  }
+}
+
 const ICON = { ok: '✅', review: '🔍', warning: '⚠️', error: '❌' }
 const LABEL = { error: 'Fehler', warning: 'Warnung', review: 'Prüfen' }
 const escapeMd = (value) => String(value ?? '').replace(/[|<>`*_[\]]/g, (char) => `\\${char}`)

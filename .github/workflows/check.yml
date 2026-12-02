@@ -2,7 +2,7 @@ name: Block-Prüfung
 
 on:
   pull_request:
-    paths: ["blocks/**", "scripts/**", "data/**"]
+    paths: ["blocks/**", "workflows/**", "scripts/**", "data/**"]
   workflow_dispatch:
 
 # runs the (untrusted) pull request without write rights and without secrets
@@ -26,10 +26,10 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          other=$(git diff --name-only "origin/${BASE_REF}...HEAD" -- . ':!blocks/' || true)
+          other=$(git diff --name-only "origin/${BASE_REF}...HEAD" -- . ':!blocks/' ':!workflows/' || true)
           if [ -n "$other" ]; then
             {
-              echo "## ⚠️ Änderungen außerhalb von blocks/"
+              echo "## ⚠️ Änderungen außerhalb von blocks/ und workflows/"
               echo ""
               echo "Prüf-Skripte oder Workflows wurden geändert – vor der Freigabe besonders genau ansehen:"
               echo '```'
@@ -43,11 +43,11 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
-            git diff -z --name-only --diff-filter=ACMR "origin/${BASE_REF}...HEAD" -- blocks > changed.bin
+            git diff -z --name-only --diff-filter=ACMR "origin/${BASE_REF}...HEAD" -- blocks workflows > changed.bin
             if [ -s changed.bin ]; then
               xargs -0 node scripts/check-blocks.mjs < changed.bin
             else
-              echo "Keine Block-Dateien geändert." >> "$GITHUB_STEP_SUMMARY"
+              echo "Keine Blöcke oder Workflows geändert." >> "$GITHUB_STEP_SUMMARY"
             fi
           else
             node scripts/check-blocks.mjs

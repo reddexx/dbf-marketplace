@@ -57,3 +57,8 @@ h1 { margin: 0; font-size: 20px; }
 .links { display: flex; gap: 6px; }
 .empty { padding: 30px; text-align: center; color: var(--muted); }
 footer { padding: 0 0 32px; }
+
+.tabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
+.tabs button { padding: 9px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tabs button span { margin-left: 4px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }

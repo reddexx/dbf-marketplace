@@ -3,3 +3,6 @@ contact_links:
   - name: Katalog ansehen
     url: https://reddexx.github.io/dbf-marketplace/
     about: Alle freigegebenen Blöcke.
+  - name: Workflow-Vorlagen ansehen
+    url: https://reddexx.github.io/dbf-marketplace/?tab=workflows
+    about: Alle freigegebenen Workflow-Vorlagen.
