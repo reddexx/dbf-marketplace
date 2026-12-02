@@ -234,7 +234,7 @@ function checkTemplateContent(text, add) {
   SECRET_RULES.forEach(([pattern, label]) => { if (pattern.test(text)) add('error', `Enthält vermutlich ein Geheimnis (${label}) – bitte entfernen.`) })
   const ids = new Set(text.match(/(?<![\d.])\d{17,20}(?![\d.])/g) ?? [])
   if (ids.size > 0) add('review', `Enthält ${ids.size} Discord-ID(s) (Server, Kanäle, Rollen) – bei anderen Bots meist anzupassen.`)
-  const clean = stripComments(text.replaceAll('\\n', '\n').replaceAll('\\"', '"'))
+  const clean = stripComments(text.replaceAll(String.raw`\n`, '\n').replaceAll(String.raw`\"`, '"'))
   REVIEW_RULES.forEach(([pattern, message]) => { if (pattern.test(clean)) add('review', `Im Workflow-Code: ${message}`) })
 }
 
