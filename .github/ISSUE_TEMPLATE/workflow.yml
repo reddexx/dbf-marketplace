@@ -1,0 +1,56 @@
+name: Workflow einreichen
+description: Eine Workflow-Vorlage für den DBF Marketplace einreichen oder aktualisieren.
+title: "Workflow: "
+labels: ["einreichung"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In DBF: Workflow in der Seitenleiste → **Exportieren** (oder Kopieren) und den Inhalt unten einfügen.
+        Die Vorlage wird automatisch geprüft und als Pull Request angelegt. Sie erscheint erst nach der Freigabe im Marketplace.
+        **Vorher entfernen:** Tokens, Passwörter, Webhook-URLs und andere Zugangsdaten. Vorlagen mit Geheimnissen werden abgelehnt.
+        Blöcke, die nicht zu den Standard-Blöcken gehören, müssen bereits im Marketplace sein.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: Name der Vorlage, so wie er in DBF angezeigt wird. Daraus entsteht der Dateiname.
+      placeholder: Willkommensnachricht mit Rolle
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Art der Einreichung
+      options:
+        - Neue Vorlage
+        - Update einer bestehenden Vorlage
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Kategorie
+      description: z. B. Moderation, Begrüßung, Musik, Tickets, Hilfsmittel
+  - type: textarea
+    id: description
+    attributes:
+      label: Beschreibung
+      description: Was macht der Workflow, was muss man nach dem Import anpassen (Kanäle, Rollen …)?
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: Workflow-JSON
+      description: Export aus DBF (ein Workflow oder mehrere). Größere Vorlagen (über ca. 60 KB) bitte als Pull Request nach workflows/ einreichen.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Bestätigung
+      options:
+        - label: Die Vorlage enthält keine Tokens, Passwörter oder anderen Zugangsdaten, und sie darf über diesen Marketplace verteilt werden.
+          required: true

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DBF Marketplace – Blöcke</title>
-  <meta name="description" content="Freigegebene Blöcke für DBF. Einreichen per Formular, freigegeben nach Prüfung.">
+  <title>DBF Marketplace – Blöcke und Workflows</title>
+  <meta name="description" content="Freigegebene Blöcke und Workflow-Vorlagen für DBF. Einreichen per Formular, freigegeben nach Prüfung.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,20 +19,25 @@
       </div>
       <nav class="actions">
         <a id="repo-link" class="btn" href="#">GitHub</a>
-        <a id="submit-link" class="btn primary" href="#">Block einreichen</a>
+        <a id="submit-link" class="btn primary" href="#">Einreichen</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
     <section class="how">
-      <div><strong>1 · Einreichen</strong><span>Formular ausfüllen oder Pull Request mit einer Datei in <code>blocks/</code>.</span></div>
-      <div><strong>2 · Automatische Prüfung</strong><span>Format, Ports, Module und auffällige Aufrufe werden geprüft.</span></div>
-      <div><strong>3 · Freigabe</strong><span>Erst nach dem Review erscheint der Block hier und in jedem DBF.</span></div>
+      <div><strong>1 · Einreichen</strong><span>Block oder Workflow per Formular – oder als Pull Request nach <code>blocks/</code> bzw. <code>workflows/</code>.</span></div>
+      <div><strong>2 · Automatische Prüfung</strong><span>Format, Module, benötigte Blöcke, Zugangsdaten und auffällige Aufrufe.</span></div>
+      <div><strong>3 · Freigabe</strong><span>Erst nach dem Review erscheint es hier und in jedem DBF.</span></div>
     </section>
 
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-blocks" aria-selected="true">Blöcke <span id="count-blocks"></span></button>
+      <button type="button" role="tab" id="tab-workflows" aria-selected="false">Workflows <span id="count-workflows"></span></button>
+    </div>
+
     <div class="toolbar">
-      <input id="search" type="search" placeholder="Blöcke suchen…" aria-label="Blöcke suchen" autocomplete="off">
+      <input id="search" type="search" placeholder="Suchen…" aria-label="Suchen" autocomplete="off">
       <select id="category" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
       <select id="sort" aria-label="Sortierung">
         <option value="name">Name</option>
@@ -44,7 +49,8 @@
   </main>
 
   <footer class="wrap muted">
-    In DBF: Bot-Einstellungen → Marketplace. Blöcke werden mit SHA-256 geprüft, bevor DBF sie installiert.
+    In DBF: Blöcke unter Bot-Einstellungen → Marketplace, Workflows unter „Neuer Workflow“ → „Aus dem Marketplace“.
+    Alle Dateien werden mit SHA-256 geprüft, bevor DBF sie übernimmt.
   </footer>
   <script src="app.js" type="module"></script>
 </body>

@@ -1,6 +1,6 @@
 name: Block-Einreichung
 
-# issue form "Block einreichen" -> check -> pull request. Approval = merging the pull request.
+# issue forms "Block einreichen" / "Workflow einreichen" -> check -> pull request. Approval = merging the pull request.
 on:
   issues:
     types: [opened, edited, reopened]
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node scripts/parse-submission.mjs "$RUNNER_TEMP/submission"
+      - run: node scripts/parse-submission.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: submission
@@ -60,11 +60,16 @@ jobs:
             const report = fs.readFileSync(path.join(dir, 'report.md'), 'utf8')
             core.setOutput('report', report)
             const file = String(result.file ?? '')
-            const valid = !result.error && result.status !== 'error'
-              && /^[^\\/:*?"<>|\u0000-\u001f.][^\\/:*?"<>|\u0000-\u001f]{0,115}\.js$/.test(file)
+            const kinds = { blocks: { ext: 'js', label: 'Block' }, workflows: { ext: 'json', label: 'Workflow' } }
+            const kind = kinds[result.dir]
+            const valid = !result.error && result.status !== 'error' && Boolean(kind)
+              && new RegExp(`^[^\\\\/:*?"<>|\\u0000-\\u001f.][^\\\\/:*?"<>|\\u0000-\\u001f]{0,115}\\.${kind.ext}$`).test(file)
             core.setOutput('ok', valid ? 'true' : 'false')
             if (!valid) return
-            fs.copyFileSync(path.join(dir, 'block.js'), path.join('blocks', file))
+            fs.mkdirSync(result.dir, { recursive: true })
+            fs.copyFileSync(path.join(dir, 'content'), path.join(result.dir, file))
+            core.setOutput('path', `${result.dir}/${file}`)
+            core.setOutput('label', kind.label)
             core.setOutput('file', file)
             core.setOutput('name', String(result.name ?? file).slice(0, 100))
             core.setOutput('update', result.update ? 'true' : 'false')
@@ -76,9 +81,9 @@ jobs:
         with:
           branch: einreichung/issue-${{ github.event.issue.number }}
           delete-branch: true
-          add-paths: blocks/*
-          commit-message: "${{ steps.take.outputs.update == 'true' && 'Update' || 'Neuer Block' }}: ${{ steps.take.outputs.file }} (#${{ github.event.issue.number }})"
-          title: "${{ steps.take.outputs.update == 'true' && 'Update' || 'Neuer Block' }}: ${{ steps.take.outputs.name }}"
+          add-paths: ${{ steps.take.outputs.path }}
+          commit-message: "${{ steps.take.outputs.update == 'true' && 'Update' || 'Neu' }} (${{ steps.take.outputs.label }}): ${{ steps.take.outputs.file }} (#${{ github.event.issue.number }})"
+          title: "${{ steps.take.outputs.update == 'true' && 'Update' || 'Neu' }} (${{ steps.take.outputs.label }}): ${{ steps.take.outputs.name }}"
           labels: einreichung
           body: |
             Eingereicht von @${{ github.event.issue.user.login }} in #${{ github.event.issue.number }}.
@@ -89,7 +94,7 @@ jobs:
 
             ${{ steps.take.outputs.report }}
 
-            **Freigabe:** Code lesen, dann mergen. Nach dem Merge ist der Block im Marketplace und in jedem DBF verfügbar.
+            **Freigabe:** Inhalt lesen, dann mergen. Nach dem Merge ist es im Marketplace und in jedem DBF verfügbar.
 
             Closes #${{ github.event.issue.number }}
       - name: Ergebnis kommentieren
