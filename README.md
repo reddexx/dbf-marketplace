@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
-    <img src=".github/assets/logo-light.png" alt="DiscordBot Flow" width="220">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/reddexx/dbf-marketplace/main/.github/assets/logo-dark.png">
+    <img src="https://raw.githubusercontent.com/reddexx/dbf-marketplace/main/.github/assets/logo-light.png" alt="DiscordBot Flow" width="220">
   </picture>
 </p>
 

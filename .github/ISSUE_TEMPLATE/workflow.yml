@@ -44,7 +44,6 @@ body:
     attributes:
       label: Workflow-JSON
       description: Export aus DBF (ein Workflow oder mehrere). Größere Vorlagen (über ca. 60 KB) bitte als Pull Request nach workflows/ einreichen.
-      render: json
     validations:
       required: true
   - type: checkboxes
