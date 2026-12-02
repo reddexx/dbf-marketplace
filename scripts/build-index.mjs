@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import {
-  BLOCKS_DIR, ROOT, WORKFLOWS_DIR, checkBlock, checkWorkflow, isListed, listBlockFiles, listWorkflowFiles, mapLimit,
+  BLOCKS_DIR, ROOT, WORKFLOWS_DIR, checkBlock, checkWorkflow, isListed, listBlockFiles, listWorkflowFiles, mapLimit, sha256,
 } from './lib.mjs'
 
 const DIST = path.join(ROOT, 'dist')
@@ -108,5 +108,11 @@ const index = {
 }
 fs.writeFileSync(path.join(DIST, 'index.json'), `${JSON.stringify(index)}\n`)
 fs.readdirSync(SITE).forEach((file) => fs.copyFileSync(path.join(SITE, file), path.join(DIST, file)))
+// cache busting: GitHub Pages caches for 10 minutes; a cached old page must never meet a new script
+const assetVersion = (file) => sha256(fs.readFileSync(path.join(SITE, file))).slice(0, 10)
+const page = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8')
+  .replace('href="style.css"', `href="style.css?v=${assetVersion('style.css')}"`)
+  .replace('src="app.js"', `src="app.js?v=${assetVersion('app.js')}"`)
+fs.writeFileSync(path.join(DIST, 'index.html'), page)
 fs.writeFileSync(path.join(DIST, '.nojekyll'), '')
 console.log(`index.json: ${blocks.length} Blöcke (${blocks.filter((block) => !block.hidden).length} sichtbar), ${workflows.length} Workflows`)
