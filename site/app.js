@@ -75,9 +75,9 @@ function render() {
   $('count').textContent = `${visible.length} von ${items.length}`
   $('list').replaceChildren(...visible.map(card))
   if (visible.length === 0) {
-    $('list').append(el('li', 'empty', items.length === 0
-      ? (tab === 'workflows' ? 'Noch keine Workflow-Vorlagen – reiche die erste ein!' : 'Noch keine Blöcke.')
-      : 'Nichts gefunden.'))
+    let message = 'Nichts gefunden.'
+    if (items.length === 0) message = tab === 'workflows' ? 'Noch keine Workflow-Vorlagen – reiche die erste ein!' : 'Noch keine Blöcke.'
+    $('list').append(el('li', 'empty', message))
   }
 }
 

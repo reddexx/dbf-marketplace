@@ -14,10 +14,13 @@ const repository = process.env.GITHUB_REPOSITORY || 'reddexx/dbf-marketplace'
 const repositoryUrl = `${process.env.GITHUB_SERVER_URL || 'https://github.com'}/${repository}`
 
 /** Date of the last commit of every file in blocks/ and workflows/ (one git call); key: relative path. */
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', 'C:/Program Files/Git/cmd/git.exe'].find((file) => fs.existsSync(file))
+
 function commitDates() {
   const dates = new Map()
+  if (!GIT) return dates
   try {
-    const log = execFileSync('git', ['-c', 'core.quotePath=false', 'log', '--format=%x00%cI', '--name-only', '--', 'blocks', 'workflows'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+    const log = execFileSync(GIT, ['-c', 'core.quotePath=false', 'log', '--format=%x00%cI', '--name-only', '--', 'blocks', 'workflows'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
     let current = ''
     log.split('\n').forEach((line) => {
       if (line.startsWith('\0')) current = line.slice(1).trim()

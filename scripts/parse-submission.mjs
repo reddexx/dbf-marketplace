@@ -1,13 +1,15 @@
 // Reads a submission (issue form "Block einreichen" or "Workflow einreichen", event from $GITHUB_EVENT_PATH),
-// checks it and writes <out>/submission.json, <out>/report.md and <out>/content (the file to add).
+// checks it and writes $RUNNER_TEMP/submission/submission.json, <out>/report.md and <out>/content (the file to add).
 // Never fails: the result goes back as a comment. Runs without write rights; the next job only copies the file.
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import {
   BLOCKS_DIR, WORKFLOWS_DIR, checkBlock, checkWorkflow, fileNameProblem, listBlockFiles, reportMarkdown, workflowEntries, workflowSlug,
 } from './lib.mjs'
 
-const out = path.resolve(process.argv[2] || 'submission')
+// fixed folder: $RUNNER_TEMP/submission (the next steps read it from there)
+const out = path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'submission')
 fs.mkdirSync(out, { recursive: true })
 const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
 const issue = event.issue ?? {}
