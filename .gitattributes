@@ -1,0 +1,2 @@
+# block files byte-exact: DBF compares SHA-256 hashes with installed copies
+blocks/** -text

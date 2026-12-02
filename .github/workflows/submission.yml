@@ -1,0 +1,121 @@
+name: Block-Einreichung
+
+# issue form "Block einreichen" -> check -> pull request. Approval = merging the pull request.
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+concurrency:
+  group: submission-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  # loads the submitted (untrusted) block: read-only, no token in the checkout
+  check:
+    if: github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'einreichung')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/parse-submission.mjs "$RUNNER_TEMP/submission"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: submission
+          path: ${{ runner.temp }}/submission
+          retention-days: 7
+
+  # only copies the checked file into a branch and opens the pull request (never runs the block)
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: submission
+          path: ${{ runner.temp }}/submission
+      - name: Datei übernehmen
+        id: take
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs')
+            const path = require('path')
+            const dir = path.join(process.env.RUNNER_TEMP, 'submission')
+            const result = JSON.parse(fs.readFileSync(path.join(dir, 'submission.json'), 'utf8'))
+            const report = fs.readFileSync(path.join(dir, 'report.md'), 'utf8')
+            core.setOutput('report', report)
+            const file = String(result.file ?? '')
+            const valid = !result.error && result.status !== 'error'
+              && /^[^\\/:*?"<>|\u0000-\u001f.][^\\/:*?"<>|\u0000-\u001f]{0,115}\.js$/.test(file)
+            core.setOutput('ok', valid ? 'true' : 'false')
+            if (!valid) return
+            fs.copyFileSync(path.join(dir, 'block.js'), path.join('blocks', file))
+            core.setOutput('file', file)
+            core.setOutput('name', String(result.name ?? file).slice(0, 100))
+            core.setOutput('update', result.update ? 'true' : 'false')
+            core.setOutput('notes', String(result.notes ?? ''))
+      - name: Pull Request anlegen
+        id: pr
+        if: steps.take.outputs.ok == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: einreichung/issue-${{ github.event.issue.number }}
+          delete-branch: true
+          add-paths: blocks/*
+          commit-message: "${{ steps.take.outputs.update == 'true' && 'Update' || 'Neuer Block' }}: ${{ steps.take.outputs.file }} (#${{ github.event.issue.number }})"
+          title: "${{ steps.take.outputs.update == 'true' && 'Update' || 'Neuer Block' }}: ${{ steps.take.outputs.name }}"
+          labels: einreichung
+          body: |
+            Eingereicht von @${{ github.event.issue.user.login }} in #${{ github.event.issue.number }}.
+
+            ${{ steps.take.outputs.notes }}
+
+            ## Automatische Prüfung
+
+            ${{ steps.take.outputs.report }}
+
+            **Freigabe:** Code lesen, dann mergen. Nach dem Merge ist der Block im Marketplace und in jedem DBF verfügbar.
+
+            Closes #${{ github.event.issue.number }}
+      - name: Ergebnis kommentieren
+        if: always() && steps.take.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          OK: ${{ steps.take.outputs.ok }}
+          REPORT: ${{ steps.take.outputs.report }}
+          PR_URL: ${{ steps.pr.outputs.pull-request-url }}
+        with:
+          script: |
+            const marker = '<!-- dbf-submission -->'
+            const ok = process.env.OK === 'true'
+            const body = [
+              marker,
+              ok ? '### ✅ Einreichung angenommen' : '### ❌ Einreichung nicht angenommen',
+              '',
+              ok
+                ? `Der Block wurde geprüft und als Pull Request angelegt: ${process.env.PR_URL || '(wird erstellt)'}\nEr erscheint im Marketplace, sobald er freigegeben wurde. Änderungen: einfach dieses Issue bearbeiten.`
+                : 'Bitte das Issue bearbeiten und die Punkte unten beheben – die Prüfung läuft dann automatisch erneut.',
+              '',
+              process.env.REPORT,
+            ].join('\n')
+            const { owner, repo } = context.repo
+            const issue_number = context.payload.issue.number
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 })
+            const own = comments.find((comment) => comment.user?.type === 'Bot' && comment.body?.startsWith(marker))
+            if (own) await github.rest.issues.updateComment({ owner, repo, comment_id: own.id, body })
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body })
