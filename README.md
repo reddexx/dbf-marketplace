@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
+    <img src=".github/assets/logo-light.png" alt="DiscordBot Flow" width="220">
+  </picture>
+</p>
+
 # DBF Marketplace
 
 Blocks and workflow templates for DBF, shared by the community.
