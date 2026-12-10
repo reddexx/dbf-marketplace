@@ -96,6 +96,9 @@ const workflows = listWorkflowFiles().flatMap((file) => {
   }]
 })
 
+let submitApi = process.env.DBF_SUBMIT_API ?? ''
+while (submitApi.endsWith('/')) submitApi = submitApi.slice(0, -1)
+
 const index = {
   schema: 1,
   name: 'DBF Marketplace',
@@ -104,7 +107,7 @@ const index = {
   submitUrl: `${repositoryUrl}/issues/new?template=block.yml`,
   submitWorkflowUrl: `${repositoryUrl}/issues/new?template=workflow.yml`,
   // submission without a GitHub account (worker/, Cloudflare); DBF falls back to the issue forms without it
-  ...(/^https:\/\/[^\s]+$/.test(process.env.DBF_SUBMIT_API ?? '') ? { submitApi: process.env.DBF_SUBMIT_API.replace(/\/+$/, '') } : {}),
+  ...(submitApi.startsWith('https://') && !/\s/.test(submitApi) ? { submitApi } : {}),
   blocks,
   workflows,
 }
