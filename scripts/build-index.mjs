@@ -103,6 +103,8 @@ const index = {
   repository: repositoryUrl,
   submitUrl: `${repositoryUrl}/issues/new?template=block.yml`,
   submitWorkflowUrl: `${repositoryUrl}/issues/new?template=workflow.yml`,
+  // submission without a GitHub account (worker/, Cloudflare); DBF falls back to the issue forms without it
+  ...(/^https:\/\/[^\s]+$/.test(process.env.DBF_SUBMIT_API ?? '') ? { submitApi: process.env.DBF_SUBMIT_API.replace(/\/+$/, '') } : {}),
   blocks,
   workflows,
 }
