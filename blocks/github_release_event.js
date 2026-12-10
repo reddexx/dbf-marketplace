@@ -157,7 +157,7 @@ module.exports = {
             if (releaseType === "stable" && release.prerelease) return;
             if (releaseType === "prerelease" && !release.prerelease) return;
             repo.fired.add(release.id);
-            const changelog = String(release.body ?? "").replace(/\r\n/g, "\n").trim();
+            const changelog = String(release.body ?? "").replaceAll("\r\n", "\n").trim();
             this.StoreOutputValue(repo.name, "repo", cache);
             this.StoreOutputValue(release.tag_name, "version", cache);
             this.StoreOutputValue(release.name || release.tag_name, "title", cache);
@@ -187,7 +187,7 @@ module.exports = {
             const response = await fetch(`https://github.com/${repo.name}/releases.atom`, { headers: { "User-Agent": "DiscordBot" }, signal: AbortSignal.timeout(20_000) });
             if (response.status === 404) throw new Error("repository not found (private repositories need a token)");
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const decode = (text) => text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+            const decode = (text) => text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&");
             const entries = [...(await response.text()).matchAll(/<entry>([\s\S]*?)<\/entry>/g)].flatMap(([, entry]) => {
                 const tag = entry.match(/<id>[^<]*?Repository\/\d+\/([^<]+)<\/id>/)?.[1];
                 return tag ? [{ tag: decode(tag), entry, updated: Date.parse(entry.match(/<updated>([^<]+)</)?.[1]) }] : [];
@@ -224,13 +224,13 @@ module.exports = {
         };
 
         // a restart of the workflows removes the listeners of the blocks: without its marker this timer ends
-        const marker = `github_release_event_${startedAt}_${Math.random()}`;
+        const marker = Symbol("github_release_event");
         this.events.on(marker, () => {});
         const timer = setInterval(() => {
             if (this.events.listenerCount(marker) === 0) return clearInterval(timer);
-            checkAll();
+            void checkAll();
         }, minutes * 60_000);
         timer.unref();
-        checkAll();
+        void checkAll();
     }
 }

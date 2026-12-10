@@ -180,7 +180,10 @@ module.exports = {
                 signal: AbortSignal.timeout(20_000)
             });
             if (response.status === 204) return { data: [], pages: 1 };
-            if (response.ok) return { data: await response.json(), pages: Number(response.headers.get("link")?.match(/[?&]page=(\d+)[^>]*>; rel="last"/)?.[1] ?? 1) };
+            if (response.ok) {
+                const lastPage = response.headers.get("link")?.split(",").find((link) => link.includes('rel="last"'));
+                return { data: await response.json(), pages: Number(lastPage?.match(/[?&]page=(\d+)/)?.[1] ?? 1) };
+            }
             if (response.status === 404 && isOptional) return undefined;
             if (response.status === 404) throw new Error(`Repository "${input}" not found or no access`);
             if (response.status === 401) throw new Error("The GitHub token is invalid");

@@ -138,7 +138,7 @@ module.exports = {
             if (!response.ok) throw new Error(`Steam: HTTP ${response.status}`);
             return response.json();
         };
-        const decode = (text) => String(text ?? "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+        const decode = (text) => String(text ?? "").replace(/<[^<>]*>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replace(/&#0?39;/g, "'").replaceAll("&nbsp;", " ").replaceAll("&amp;", "&").trim();
         const loadGame = async (id) => {
             const data = await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=${country}&l=${language}`);
             // Steam answers with "null" instead of an error when there are too many requests
@@ -215,14 +215,14 @@ module.exports = {
         };
 
         // a restart of the workflows removes the listeners of the blocks: without its marker this timer ends
-        const marker = `steam_release_event_${Date.now()}_${Math.random()}`;
+        const marker = Symbol("steam_release_event");
         this.events.on(marker, () => {});
         const interval = Number(option("interval")) || 15;
         const timer = setInterval(() => {
             if (this.events.listenerCount(marker) === 0) return clearInterval(timer);
-            run();
+            void run();
         }, Math.min(Math.max(interval, 5), 1440) * 60_000);
         timer.unref();
-        run();
+        void run();
     }
 }

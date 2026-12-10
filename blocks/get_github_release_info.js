@@ -163,7 +163,7 @@ module.exports = {
                 : data;
             if (!release) throw new Error(`No release found for "${input}"${tag ? ` (${tag})` : ""}`);
 
-            const changelog = String(release.body ?? "").replace(/\r\n/g, "\n").trim();
+            const changelog = String(release.body ?? "").replaceAll("\r\n", "\n").trim();
             const assets = release.assets ?? [];
             this.StoreOutputValue(maxLength > 0 && changelog.length > maxLength ? `${changelog.slice(0, Math.max(maxLength - 1, 0))}…` : changelog, "changelog", cache);
             this.StoreOutputValue(release.tag_name, "version", cache);

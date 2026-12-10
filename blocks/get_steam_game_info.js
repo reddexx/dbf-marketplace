@@ -220,7 +220,7 @@ module.exports = {
             if (!response.ok) throw new Error(`Steam: HTTP ${response.status}`);
             return response.json();
         };
-        const decode = (text) => String(text ?? "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+        const decode = (text) => String(text ?? "").replace(/<[^<>]*>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replace(/&#0?39;/g, "'").replaceAll("&nbsp;", " ").replaceAll("&amp;", "&").trim();
         const loadGame = async (id) => {
             const data = await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=${country}&l=${language}`);
             // Steam answers with "null" instead of an error when there are too many requests

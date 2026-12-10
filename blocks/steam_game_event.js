@@ -168,24 +168,32 @@ module.exports = {
         // order of the translated images in the event data
         const languageIndex = ["english", "german", "french", "italian", "koreana", "spanish", "schinese", "tchinese", "russian", "thai", "japanese", "portuguese", "polish", "danish", "dutch", "finnish", "norwegian", "swedish", "hungarian", "czech", "romanian", "turkish", "brazilian", "bulgarian", "greek", "arabic", "ukrainian"].indexOf(language);
 
+        const trimLineEnd = (line) => {
+            let end = line.length;
+            while (end > 0 && (line[end - 1] === " " || line[end - 1] === "\t")) end--;
+            return line.slice(0, end);
+        };
         // Steam BBCode -> Discord Markdown
         const toMarkdown = (text) => String(text ?? "")
-            .replace(/\r\n/g, "\n")
+            .replaceAll("\r\n", "\n")
             .replace(/\[img[^\]]*\][\s\S]*?\[\/img\]|\[previewyoutube[^\]]*\][\s\S]*?\[\/previewyoutube\]|\[video[^\]]*\][\s\S]*?\[\/video\]/gi, "")
             .replace(/\[h[1-6][^\]]*\]([\s\S]*?)\[\/h[1-6]\]/gi, (_, title) => {
                 const plain = title.replace(/\[\/?b\]/gi, "").trim();
                 return plain ? `\n**${plain}**\n` : "";
             })
-            .replace(/\[url="?([^\]"]*)"?[^\]]*\]([\s\S]*?)\[\/url\]/gi, (_, url, label) => {
-                const plain = label.replace(/\[[^\]]*\]/g, "").trim();
+            .replace(/\[url=([^\]]*)\]([\s\S]*?)\[\/url\]/gi, (_, target, label) => {
+                const url = target.replace(/^"/, "").split('"')[0];
+                const plain = label.replace(/\[[^[\]]*\]/g, "").trim();
                 return plain ? `[${plain}](${url})` : "";
             })
             .replace(/\[b\]\s*\[\/b\]/gi, "").replace(/\[\/?b\]/gi, "**").replace(/\[\/?i\]/gi, "*").replace(/\[\/?u\]/gi, "__").replace(/\[\/?strike\]/gi, "~~")
-            .replace(/\n?[ \t]*\[\*\]\s*(?:\[p[^\]]*\])?/gi, "\n- ").replace(/\[\/\*\]/g, "")
+            .split(/\[\*\]\s*(?:\[p[^\]]*\])?/i)
+            .map((part, index, parts) => index < parts.length - 1 ? trimLineEnd(part).replace(/\n$/, "") : part)
+            .join("\n- ").replaceAll("[/*]", "")
             .replace(/\[\/p\]/gi, "\n").replace(/\[(?:hr|\/hr)\]/gi, "\n")
             .replace(/\[\/?(?:p|list|olist|quote|code|noparse|table|tr|th|td|spoiler|carousel|expand|dynamiclink|c|color|size|center|sticker|emoticon)(?:[ =][^\]]*)?\]/gi, "")
             .replace(/\\([[\]])/g, "$1")
-            .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+            .split("\n").map(trimLineEnd).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
         // the events do not contain the name and image of the game
         const games = new Map();
@@ -263,14 +271,14 @@ module.exports = {
         };
 
         // a restart of the workflows removes the listeners of the blocks: without its marker this timer ends
-        const marker = `steam_game_event_${Date.now()}_${Math.random()}`;
+        const marker = Symbol("steam_game_event");
         this.events.on(marker, () => {});
         const interval = Number(option("interval")) || 10;
         const timer = setInterval(() => {
             if (this.events.listenerCount(marker) === 0) return clearInterval(timer);
-            run();
+            void run();
         }, Math.min(Math.max(interval, 5), 1440) * 60_000);
         timer.unref();
-        run();
+        void run();
     }
 }
