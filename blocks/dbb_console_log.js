@@ -1,7 +1,7 @@
 module.exports = {
-    name: "DBB Console Log",
+    name: "DBF Console Log",
 
-    description: "Sends a value to your console, with DBB Formatting.",
+    description: "Sends a value to your console with time and log type, e.g. [time] DBF SUCCESS: value.",
 
     category: "Extras",
 
